@@ -4,18 +4,18 @@
 
 A web-based application designed to help project-oriented companies manage employees, projects, tasks and daily activities.
 
-Objectives
+### Objectives
 - Simplify employee management.
 - Improve project coordination.
 - Track task progress.
 - Provide role-based access.
 - Improve company productivity.
-Target Users
+### Target Users
 - CEO
 - HR Manager
 - Project Manager
 - Employee
-Technology Stack
+### Technology Stack
 - React
 - Node.js
 - Express.js
