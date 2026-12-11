@@ -8,6 +8,8 @@ The React frontend communicates with the Node.js and Express.js backend through 
 
 MongoDB is used to store application data.
 
+The backend follows a modular architecture that separates routes, controllers, middleware, models and configuration to improve maintainability, scalability and code reusability.
+
 ## 2. Technology Architecture
 
 | Layer | Technology | Responsibility |
@@ -32,13 +34,16 @@ backend/
 │   ├── config/
 │   │   └── db.js
 │   ├── controllers/
-│   │   └── authController.js
+│   │   ├── authController.js
+│   │   └── userController.js
 │   ├── middleware/
-│   │   └── authMiddleware.js
+│   │   ├── authMiddleware.js
+│   │   └── authorizeRoles.js
 │   ├── models/
 │   │   └── User.js
 │   ├── routes/
-│   │   └── authRoutes.js
+│   │   ├── authRoutes.js
+│   │   └── userRoutes.js
 │   └── app.js
 ├── server.js
 ├── package.json
@@ -65,6 +70,7 @@ Responsibilities:
 - Configure JSON request parsing.
 - Configure cookie-parser.
 - Register authentication routes.
+- Register user management routes.
 - Provide an API health-check endpoint.
 
 ### 3.3 Database Configuration
@@ -85,6 +91,20 @@ Mongoose models define the structure of application data.
 Currently implemented:
 - User model.
 
+The User model includes:
+- Name
+- Email
+- Password
+- Role
+
+Supported roles:
+- CEO
+- HR
+- PROJECT_MANAGER
+- EMPLOYEE
+
+The email field is unique, and passwords are stored as bcrypt hashes.
+
 ### 3.5 Controllers
 
 **Directory:** `src/controllers/`
@@ -92,9 +112,20 @@ Currently implemented:
 Controllers handle incoming API requests, execute application logic and return HTTP responses.
 
 Currently implemented:
+
+**Authentication Controller (`authController.js`):**
 - User registration.
 - User login.
 - User logout.
+- Retrieve authenticated user information.
+
+**User Controller (`userController.js`):**
+- Create user accounts.
+- Validate user input.
+- Check for duplicate email addresses.
+- Enforce user role assignment permissions.
+- Hash passwords before storing them.
+- Return user information without exposing passwords.
 
 ### 3.6 Middleware
 
@@ -103,7 +134,19 @@ Currently implemented:
 Middleware handles request processing before requests reach their controllers.
 
 Currently implemented:
-- Authentication middleware for JWT verification and user identification.
+
+**Authentication Middleware (`authMiddleware.js`):**
+- Extract JWT from HTTP-only cookies.
+- Verify JWT validity.
+- Identify the authenticated user.
+- Attach authenticated user information to the request object.
+- Reject unauthenticated requests.
+
+**Authorization Middleware (`authorizeRoles.js`):**
+- Accept permitted roles as arguments.
+- Check the authenticated user's role.
+- Allow or reject access based on role permissions.
+- Return HTTP 403 when the user lacks the required permissions.
 
 ### 3.7 Routes
 
@@ -112,7 +155,16 @@ Currently implemented:
 Routes define API endpoints and connect them to their corresponding controllers and middleware.
 
 Currently implemented:
-- Authentication routes.
+
+**Authentication Routes (`authRoutes.js`):**
+- User registration.
+- User login.
+- User logout.
+- Retrieve authenticated user information.
+
+**User Routes (`userRoutes.js`):**
+- Create user accounts.
+- Protect user creation using authentication and role-based authorization middleware.
 
 ## 4. Request Processing Flow
 
@@ -146,11 +198,17 @@ HTTP Response
 React Frontend
 ```
 
-For protected requests, authentication middleware verifies the JWT cookie and identifies the user before allowing the request to continue.
+For protected requests, authentication middleware verifies the JWT cookie and identifies the user before authorization middleware checks whether the user has permission to access the requested resource.
 
-## 5. Authentication Architecture
+The controller executes the business logic only after the required middleware checks have passed.
+
+## 5. Authentication and Authorization Architecture
+
+### 5.1 Authentication
 
 The application uses JWT-based authentication with HTTP-only cookies.
+
+Authentication workflow:
 
 1. User submits login credentials.
 2. Backend validates the credentials.
@@ -158,7 +216,51 @@ The application uses JWT-based authentication with HTTP-only cookies.
 4. Backend generates a JWT.
 5. JWT is stored in an HTTP-only cookie.
 6. Authentication middleware verifies the cookie on protected requests.
-7. User information is retrieved from MongoDB.
+7. User information is retrieved from MongoDB and attached to the request.
+
+### 5.2 Role-Based Access Control (RBAC)
+
+The application implements Role-Based Access Control to restrict access to application features based on user roles.
+
+The system supports four roles:
+
+- CEO
+- HR
+- PROJECT_MANAGER
+- EMPLOYEE
+
+### 5.3 User Creation Permissions
+
+| Role | Create HR | Create Project Manager | Create Employee |
+|---|---|---|---|
+| CEO | Yes | Yes | Yes |
+| HR | No | Yes | Yes |
+| PROJECT_MANAGER | No | No | No |
+| EMPLOYEE | No | No | No |
+
+User creation is restricted to CEO and HR.
+
+The backend checks both the authenticated user's permissions and the role they intend to assign.
+
+### 5.4 Authorization Flow
+
+```text
+Client Request
+      |
+      v
+Authentication Middleware
+      |
+      v
+Authorization Middleware
+      |
+      v
+Controller
+      |
+      v
+Database Operation
+```
+
+Authentication verifies the identity of the user, while authorization determines whether that user has permission to perform a particular operation.
 
 ## 6. Environment Configuration
 
@@ -180,14 +282,19 @@ Environment files must not be committed to GitHub.
 | Express application setup | Completed |
 | MongoDB connection | Completed |
 | User model | Completed |
-| Authentication APIs | Completed |
+| User registration API | Completed |
+| User login API | Completed |
+| User logout API | Completed |
 | JWT authentication | Completed |
-| Authentication middleware | Implemented |
-| Role-based authorization | In progress |
+| Authentication middleware | Completed |
+| Role-based authorization middleware | Completed |
+| Create User API | Completed |
+| Create User API testing | Completed |
 | React frontend integration | Pending |
+| Get All Users API | Pending |
 
 ---
 
 **Document:** System Architecture  
-**Project:** Work Management System  
-**Version:** 1.0
+**Project:** Work Management System
+**Version:** 1.1
